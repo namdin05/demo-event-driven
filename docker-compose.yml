@@ -1,0 +1,73 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: labuser
+      RABBITMQ_DEFAULT_PASS: labpassword
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  order-service:
+    build: ./order-service
+    environment:
+      PORT: 3000
+      RABBITMQ_URL: amqp://labuser:labpassword@rabbitmq:5672
+      EXCHANGE_NAME: order.events
+    ports:
+      - "3000:3000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  inventory-worker:
+    build: ./consumer
+    environment:
+      RABBITMQ_URL: amqp://labuser:labpassword@rabbitmq:5672
+      EXCHANGE_NAME: order.events
+      DEAD_LETTER_EXCHANGE: order.events.dlx
+      WORKER_NAME: inventory-worker
+      QUEUE_NAME: order.inventory
+      PROCESSING_DELAY_MS: 1000
+      SIMULATE_FAILURE: "false"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  notification-worker:
+    build: ./consumer
+    environment:
+      RABBITMQ_URL: amqp://labuser:labpassword@rabbitmq:5672
+      EXCHANGE_NAME: order.events
+      DEAD_LETTER_EXCHANGE: order.events.dlx
+      WORKER_NAME: notification-worker
+      QUEUE_NAME: order.notification
+      PROCESSING_DELAY_MS: 6000
+      SIMULATE_FAILURE: "false"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  analytics-worker:
+    build: ./consumer
+    environment:
+      RABBITMQ_URL: amqp://labuser:labpassword@rabbitmq:5672
+      EXCHANGE_NAME: order.events
+      DEAD_LETTER_EXCHANGE: order.events.dlx
+      WORKER_NAME: analytics-worker
+      QUEUE_NAME: order.analytics
+      PROCESSING_DELAY_MS: 2000
+      SIMULATE_FAILURE: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
