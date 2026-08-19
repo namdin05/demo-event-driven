@@ -1,0 +1,13 @@
+{
+  "name": "lab06-order-event-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/worker.js",
+    "check": "node --check src/worker.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.4"
+  }
+}
